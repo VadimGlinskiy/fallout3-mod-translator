@@ -38,11 +38,11 @@ REPO_DIR = Path(__file__).resolve().parent
 GAME_ID = 'Fallout 3'
 GAME_TITLE = 'Fallout 3'
 BDD_FILE_NAME = 'BDD_Fallout3_EN-RU.xml.gz'
-BDD_SOURCE = None
+BDD_SOURCE = r'D:\Projects\ESP\BDD\BDD_Fallout3_EN-RU.eet'
 
-# Glyph evidence from bdd.sqlite: BDD отсутствует; консервативный набор для cp1251.
-# Paired glyphs are enabled as a family (ё/Ё, «/», dash, curly quotes).
-FORBIDDEN_GLYPHS = set('ёЁ«»—–…“”‘’')
+# Glyph evidence from bdd.sqlite: ё=1, «=0, »=0, —=11, –=0, …=4, “=1, ”=1, ‘=0, ’=0.
+# Paired glyphs are enabled as a family (ё/Ё, «/», dash, curly quotes) -> only «» is forbidden.
+FORBIDDEN_GLYPHS = set('«»')
 
 # D:\Projects\ESP\DEFGRUPS.txt, section "Fallout 3".
 ENTITY_GROUPS = {
