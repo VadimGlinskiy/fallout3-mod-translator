@@ -9,8 +9,8 @@ Use `D:\Projects\follaut3-mod-translator\eet_tool.py` for ALL mechanical steps: 
 
 ## 1. Non-Negotiable Style & Technical Rules
 
-1. **1C Lore Canon:** verify vanilla names, places, factions, perks and items against `data\bdd.sqlite` via `eet_tool.py lookup <term>` once the Fallout 3 BDD is indexed. Batch queries in one call. If the BDD is not present yet, follow Section 5 and do not invent terms.
-2. **Glyph Safety (`cp1251`):** FORBIDDEN: `ё`, `Ё`, `«`, `»`, `—`, `–`, `…`, curly quotes `“”‘’`. Use `е`, `Е`, `"`, `-` (` - ` for a dash), `...`. Zero spaces before `!` or `?`.
+1. **1C Lore Canon:** verify vanilla names, places, factions, perks and items against `data\bdd.sqlite` via `eet_tool.py lookup <term>`. The bundled BDD has 60 471 запись. Real examples: `Vault 101 -> Убежище 101`, `Megaton -> Мегатонна`, `Brotherhood of Steel -> Братство Стали`. Batch queries in one call.
+2. **Glyph Safety (`cp1251`):** the Fallout 3 BDD really contains `ё`, `—`, `…` and curly quotes. `«` and `»` do not occur and are forbidden. Paired glyphs are enabled as a family. Zero spaces before `!` or `?`.
 3. **Addressing the Player:** always **«ты»** in `DIAL.FULL`, `INFO.NAM1` and `INFO.RNAM`; «вы» only for genuine plural. Engine messages may use impersonal phrasing.
 4. **Strictly Gender-Neutral Lone Wanderer:** the player can be any sex. Never write masculine or feminine past-tense verbs or short adjectives about the player in `INFO.NAM1`, `INFO.RNAM`, `DIAL.FULL` or quest text. Shared multi-sex NPC lines stay neutral too.
 5. **Literary Quality:** match each NPC's role, personality and `EmotionType`. Keep poems in meter, localize wordplay, and preserve every book HTML tag and `%s`/`%d` specifier 1-to-1.
@@ -64,14 +64,14 @@ python $TOOL apply "<path_to_mod.xml>" --work "D:\Projects\follaut3-mod-translat
 
 ## 5. BDD for Fallout 3
 
-There is no ready Fallout 3 BDD in this repository yet (`data/.gitkeep` only). Do not invent one. Get a Fallout 3 English-Russian BDD (ESP-ESM Translator `.eet` or exported `.xml`/`.xml.gz`), put it into `data\`, then:
+`data\BDD_Fallout3_EN-RU.xml.gz` is bundled: 60 471 запись, 4,3 МБ, 37 `GRUP` and 53 `GRUP.CHAMP` pairs. It auto-indexes into `data\bdd.sqlite` on first run. Rebuild it from the bundled XML.GZ or from the source EET4:
 
 ```powershell
-# .eet -> normalized XML.GZ and SQLite index
-python $TOOL index-bdd --bdd "data\BDD_Fallout3_EN-RU.eet" --dump-xml "data\BDD_Fallout3_EN-RU.xml.gz"
-
-# or an already exported XML / XML.GZ
+# from the bundled XML.GZ
 python $TOOL index-bdd --bdd "data\BDD_Fallout3_EN-RU.xml.gz"
+
+# or from the original EET4 (also writes the XML.GZ)
+python $TOOL index-bdd --bdd "D:\Projects\ESP\BDD\BDD_Fallout3_EN-RU.eet" --dump-xml "data\BDD_Fallout3_EN-RU.xml.gz"
 ```
 
-Until then `prepare` and `lookup` still work, but `lookup` reports that the BDD SQLite is missing. `data\bdd.sqlite` and `data\tm.sqlite` are gitignored.
+`data\bdd.sqlite` and `data\tm.sqlite` are gitignored.

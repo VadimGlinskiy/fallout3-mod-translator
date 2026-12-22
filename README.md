@@ -8,25 +8,23 @@
 
 - `eet_tool.py` - инструмент на стандартной библиотеке Python.
 - `SKILL.md` - правила перевода и порядок работы агента.
-- `data/.gitkeep` - заглушка. Готовой базы BDD для Fallout 3 здесь пока нет.
+- `data/BDD_Fallout3_EN-RU.xml.gz` - база перевода Fallout 3: 60 471 запись, 4,3 МБ.
 
 `data/bdd.sqlite` и `data/tm.sqlite` не коммитятся.
 
-## База BDD: куда положить
+## BDD уже в репозитории
 
-Готового файла BDD в репозитории нет, и выдумывать его нельзя. Возьми базу перевода Fallout 3 (English-Russian) в формате `.eet` от ESP-ESM Translator или уже выгруженный `.xml`/`.xml.gz` и положи в `data/`. Потом собери индекс:
+`data/BDD_Fallout3_EN-RU.xml.gz` лежит в репозитории. При первом запуске он индексируется в `data/bdd.sqlite`. В базе 37 групп и 53 пары `GRUP.CHAMP`. Пересобрать индекс можно из XML.GZ или из исходного EET4:
 
 ```powershell
 cd D:\Projects\follaut3-mod-translator
 
-# если у тебя бинарный .eet
-python eet_tool.py index-bdd --bdd "data\BDD_Fallout3_EN-RU.eet" --dump-xml "data\BDD_Fallout3_EN-RU.xml.gz"
-
-# если уже есть XML или XML.GZ
+# из готового XML.GZ
 python eet_tool.py index-bdd --bdd "data\BDD_Fallout3_EN-RU.xml.gz"
-```
 
-После этого `lookup` и автоподстановка в `prepare` начнут работать. Без базы инструмент тоже запускается, но `lookup` честно скажет, что `bdd.sqlite` нет.
+# из бинарного .eet (заодно перезапишет XML.GZ)
+python eet_tool.py index-bdd --bdd "D:\Projects\ESP\BDD\BDD_Fallout3_EN-RU.eet" --dump-xml "data\BDD_Fallout3_EN-RU.xml.gz"
+```
 
 ## Как работает
 
@@ -36,12 +34,12 @@ python eet_tool.py index-bdd --bdd "data\BDD_Fallout3_EN-RU.xml.gz"
 
 ## Символы
 
-Без проверенной BDD используется безопасный набор `cp1251`:
+Проверено по `bdd.sqlite`:
 
-- запрещены `ё`, `Ё`, `«`, `»`, `—`, `–`, `…`, фигурные кавычки;
-- пиши `е`, `Е`, `"`, `-`, `...`.
+- есть в базе и разрешены: `ё`, `Ё`, `—`, `–`, `…`, фигурные кавычки;
+- нет в базе и запрещены: `«`, `»`.
 
-Если позже появится BDD, набор можно уточнить по фактическим данным.
+Парные глифы включаются парой: если в BDD есть `ё`, разрешена и `Ё`. Если нужен другой набор, правь `FORBIDDEN_GLYPHS` в `eet_tool.py`.
 
 ## Группы Fallout 3
 
