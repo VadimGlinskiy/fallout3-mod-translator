@@ -27,7 +27,7 @@
 ### 1. Скачать
 
 ```powershell
-git clone https://github.com/VadimGlinskiy/follaut3-mod-translator.git D:\Projects\follaut3-mod-translator
+git clone https://github.com/VadimGlinskiy/fallout3-mod-translator.git D:\Projects\follaut3-mod-translator
 ```
 
 База 1С (`data/BDD_Fallout3_EN-RU.xml.gz`, 60 471 запись, 4,3 МБ) уже лежит в репозитории и сама проиндексируется в `data/bdd.sqlite` при первом запуске. Если нужно пересобрать индекс из другой базы (`.xml`, `.xml.gz` или бинарного `.eet` из EET4), укажи путь к ней:
