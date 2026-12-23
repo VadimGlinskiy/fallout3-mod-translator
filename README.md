@@ -100,6 +100,15 @@ A/B-тест в двух отдельных пустых сессиях на **`
 - **Экономия `prepare`:** `Auto-1C` — 217 записей, дубли — 165, `Auto-TM` — 0. Сумма `11` срезов `*_glossary.md` — `75 708` Б (медиана ~5 КБ на воркер) против `715 044` Б полного глоссария (**-89,4%**).
 - **Качество и безопасность:** финальный `apply` прошёл чисто без `--force` (`missing 0`, `glyph 0`, `cp1251 0`, `space 0`, `tag 0`, `unreviewed_80 0`), `9 463` строки в `STATUS=50`, старые `STATUS=98/52/1` нетронуты, `STATUS=99` нет, `0` мутаций.
 
+## Другие игры
+
+- [TES III: Morrowind](https://github.com/VadimGlinskiy/morrowind-mod-translator)
+- [TES IV: Oblivion](https://github.com/VadimGlinskiy/oblivion-mod-translator)
+- [TES V: Skyrim](https://github.com/VadimGlinskiy/skyrim-mod-translator)
+- **Fallout 3** (этот репозиторий)
+- [Fallout: New Vegas](https://github.com/VadimGlinskiy/vegas-mod-translator)
+- [Fallout 4](https://github.com/VadimGlinskiy/fallout4-mod-translator)
+
 ## Лицензия
 
 [Apache 2.0](LICENSE)
