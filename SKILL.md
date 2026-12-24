@@ -48,7 +48,8 @@ python $TOOL build-glossary --work "$REPO\work\<ModName>"
 ```powershell
 python $TOOL slice-all --work "$REPO\work\<ModName>"
 ```
-- Translate `scripts.txt`, `quests.txt` -> `out/quests.json`, `books_*.json`, `dial_*.txt`. For quests and dialogues write a short `PLOT_SUMMARY.md`.
+- Translate `quests.txt` -> `out/quests.json`, `books_*.json`, `dial_*.txt`. For quests and dialogues write a short `PLOT_SUMMARY.md`.
+- If `chunks/script_messages.txt` exists, translate its message text to `out/script_messages.json` using the keys in `chunks/script_messages.keys.json`. Keep command prefixes, script code, and placeholders out of the translation. `apply` inserts only the translated text into `MessageExAlt` and blocks missing or unsafe messages.
 - Small/medium mods (`<= ~1,000` entries): translate chunks directly in one session. Large mods (`> ~1,000` entries): use isolated contexts/subagents (verify `out/<chunk>.json` exists on disk after each!) to keep `Cache read` down. Keep player gender neutral on the **first pass**. For each chunk use only its `_glossary.md`, `PLOT_SUMMARY.md` when relevant, the chunk itself, optional `_1c_refs.json`, and Section 1 rules.
 - Output `{ "<idx>": "<Russian>" }` to `out/<name>.json`. For dialogues translate ONLY non-`[CTX]` lines from `chunks/<name>.keys.json`.
 - Keep each chunk lean: **1 read -> 1 JSON write -> 1 check**.

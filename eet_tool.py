@@ -91,6 +91,8 @@ INTERNAL_EMPTY_DIALS = {
 }
 TAG_PAT = re.compile(r'<[^>]+>')
 TAG_TOKEN = re.compile(r'<[^<>]+>|(?i:\[pagebreak\])|%[A-Za-z0-9_.]+%|(?<!\d)%[0-9.]*[a-zA-Z]')
+SCRIPT_MESSAGE = re.compile(r'(?im)^[ \t]*MessageExAlt\b[^\r\n"]*"(?P<body>(?:\\.|[^"\\])*)"')
+SCRIPT_MESSAGE_PREFIX = re.compile(r'^#[^|]*\|\$[^|]*\|')
 _XML_BAD = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f]')
 _EET_MAGIC = b'EET_'
 
@@ -101,6 +103,31 @@ def norm_text(s: str) -> str:
 
 def has_forbidden(s: str) -> list:
     return [ch for ch in s if ch in FORBIDDEN_GLYPHS]
+
+
+def _script_message_items(esps):
+    """Find player-facing MessageExAlt literals absent from normal EET text rows."""
+    standalone = {
+        norm_text(e.findtext('ORIGINAL') or '')
+        for e in esps if e.findtext('CHAMP') != 'SCTX'
+    }
+    items = []
+    for i, e in enumerate(esps):
+        if (e.findtext('GRUP'), e.findtext('CHAMP'), e.findtext('STATUS')) != ('SCPT', 'SCTX', '0'):
+            continue
+        source = e.findtext('ORIGINAL') or ''
+        for ordinal, match in enumerate(SCRIPT_MESSAGE.finditer(source), 1):
+            body = match.group('body')
+            prefix = SCRIPT_MESSAGE_PREFIX.match(body)
+            offset = prefix.end() if prefix else 0
+            message = body[offset:]
+            if not message.strip() or '\\' in message or norm_text(message) in standalone:
+                continue
+            items.append({
+                'key': f'{i}:{ordinal}', 'idx': i, 'edid': e.findtext('EDID') or '',
+                'orig': message, 'start': match.start('body') + offset, 'end': match.end('body'),
+            })
+    return items
 
 
 def strip_noisy_comm(comm: str) -> str:
@@ -499,6 +526,8 @@ def cmd_prepare(args):
     except ET.ParseError as ex:
         sys.exit(f'ERROR: XML is truncated or malformed! ({ex}) Re-export from ESP-ESM Translator.')
 
+    script_messages = _script_message_items(esps)
+
     bdd_exact, bdd_gcn, _ = _load_bdd_dicts(Path(args.db), need=('exact', 'gcn'))
     tm_path = Path(args.tm) if getattr(args, 'tm', None) else REPO_DIR / 'data' / 'tm.sqlite'
     tm = _load_tm(tm_path)
@@ -670,6 +699,18 @@ def cmd_prepare(args):
     for ci in range(0, len(ent_items), 900):
         sub = ent_items[ci:ci + 900]
         write_ent_chunk(f'ent_{ci // 900 + 1:02d}', sub)
+
+    if script_messages:
+        name = 'script_messages'
+        lines = [f"[{x['key']}] SCPT.SCTX {x['edid']}: {x['orig']}" for x in script_messages]
+        (chunks_dir / f'{name}.txt').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+        (chunks_dir / f'{name}.keys.json').write_text(
+            json.dumps([x['key'] for x in script_messages]), encoding='utf-8'
+        )
+        manifest['chunks'][name] = {
+            'type': 'script_message', 'count': len(script_messages),
+            'words': sum(len(x['orig'].split()) for x in script_messages),
+        }
 
     if scpt_items:
         s_batches, cur_s, cur_sw = [], [], 0
@@ -1045,6 +1086,53 @@ def run_audit(work_dir: Path):
 
     missing, glyph_err, cp_err, space_err, tag_err, vy_err, ya_err, unreviewed_80 = [], [], [], [], [], [], [], []
     vy_pat = re.compile(r'\b(вы|вас|вам|вами|ваш\w*)\b', re.I)
+
+    script_items = _script_message_items(esps)
+    script_output = work_dir / 'out' / 'script_messages.json'
+    script_translations = {}
+    if script_output.exists():
+        try:
+            script_translations = json.loads(script_output.read_text(encoding='utf-8'))
+            if not isinstance(script_translations, dict):
+                raise ValueError('expected a JSON object')
+        except (json.JSONDecodeError, ValueError) as ex:
+            tag_err.append(('script_messages.json', str(ex)))
+            script_translations = {}
+
+    expected_keys = {x['key'] for x in script_items}
+    for key in script_translations.keys() - expected_keys:
+        tag_err.append(('script_messages.json', f'unexpected key: {key}'))
+
+    by_script = defaultdict(list)
+    for item in script_items:
+        key = item['key']
+        translation = script_translations.get(key)
+        if not isinstance(translation, str) or not translation.strip():
+            missing.append((item['idx'], 'SCPT', 'SCTX', item['edid'], item['orig']))
+            continue
+        if '"' in translation or '\n' in translation or '\r' in translation or '\\' in translation:
+            tag_err.append((key, 'script message contains a quote, backslash, or newline'))
+            continue
+        if _tag_tokens(item['orig']) != _tag_tokens(translation):
+            tag_err.append((key, 'script message format tokens changed'))
+            continue
+        if has_forbidden(translation):
+            glyph_err.append((key, has_forbidden(translation)))
+            continue
+        try:
+            translation.encode('cp1251')
+        except UnicodeEncodeError as ex:
+            cp_err.append((key, str(ex)))
+            continue
+        by_script[item['idx']].append((item, translation))
+
+    for idx, replacements in by_script.items():
+        if len(replacements) != sum(x['idx'] == idx for x in script_items):
+            continue
+        source = esps[idx].findtext('ORIGINAL') or ''
+        for item, translation in reversed(replacements):
+            source = source[:item['start']] + translation + source[item['end']:]
+        merged[idx] = source
 
     for i, e in enumerate(esps):
         g, c, s = e.findtext('GRUP') or '', e.findtext('CHAMP') or '', e.findtext('STATUS') or ''
