@@ -35,6 +35,7 @@ python $TOOL apply "<mod.xml>" --work "<work>" --output "<mod.ru.xml>"
 | `warnings` in `submit-task` output | Review `gender` / `dialogue_vy` counts; keep Lone Wanderer gender neutral and singular player on «ты». |
 | `chunks/script_messages.txt` exists | Translate `MessageExAlt` strings to `out/script_messages.json` using keys from `chunks/script_messages.keys.json` (no quotes, backslashes, or newlines). |
 | `state == "review"` or `"blocked"` | Show `stop_reason` and report path, then stop without polling. |
+| Large mod (5 000+ lines) + client supports subagents (optional) | Run parallel workers via `--worker w1` / `--worker w2` (and optional `--chunk dial_01`) on `next-task` & `submit-task --next`. SQLite leases disjoint batches and blocks dependent stages until `entity` finishes so `GLOSSARY.md` is ready. If your client has no subagents, ignore `--worker` and use the default single-agent loop. |
 | `next_action.action == "apply-output"` | Run `apply --output "<mod.ru.xml>"`. Report completion ONLY after exit code `0`. |
 | `next_action.action == "done"` | Output copy is already assembled and current — stop immediately. |
 
