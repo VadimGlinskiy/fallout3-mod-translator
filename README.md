@@ -17,12 +17,26 @@
 По умолчанию всё создаётся в `work\MyMod\` (резервная копия, очередь и итоговый `MyMod_ru.xml`), а исходник остаётся нетронутым. Если нужна другая папка или имя файла — просто допиши это в запросе.
 
 <details>
-<summary>Если переводишь DLC или дополнение к уже переведённому моду</summary>
+<summary>Если переводишь DLC, патч или дополнение к уже переведённому моду</summary>
 
-Второй промпт нужен, чтобы плагин-дополнение (DLC, патч, продолжение) получил те же имена, термины и уже переведённые строки, что и основной мод из `work\Main\`:
+Это нужно **только** когда есть основной мод и дополнение/патч к нему (для одиночного мода можно пропустить):
+- `main_tm.sqlite` (память переводов) автоматически подставляет полностью совпавшие строки как `Auto-TM` **за 0 токенов**.
+- `glossary.json` сохраняет те же имена NPC, локаций и терминов в новых строках.
+
+**Промпт агенту (для связки «основной мод + DLC»):**
 
 > Прочитай SKILL.md и переведи `D:\Mods\DLC.xml` для Fallout 3 на русский как дополнение к `work\Main`.<br>
-> Перед `prepare` подключи память переводов `work\Main\main_tm.sqlite` (если её ещё нет — сначала сделай `tm-import` из `work\Main\Main_ru.xml`) и `--extra-glossary "work\Main\glossary.json"`.
+> Если `work\Main\main_tm.sqlite` ещё нет, сначала сделай `tm-import` из `work\Main\Main_ru.xml`. При `prepare` подключи `--tm "work\Main\main_tm.sqlite"` и `--extra-glossary "work\Main\glossary.json"`.
+
+**Если нужно запустить команды вручную:**
+
+```powershell
+# 1. Сохранить переведённый основной мод в его память переводов
+python eet_tool.py tm-import "work\Main\Main_ru.xml" --db "work\Main\main_tm.sqlite"
+
+# 2. Подготовить DLC с этой памятью и глоссарием основного мода
+python eet_tool.py prepare "D:\Mods\DLC.xml" --work "work\DLC" --tm "work\Main\main_tm.sqlite" --extra-glossary "work\Main\glossary.json"
+```
 
 </details>
 
