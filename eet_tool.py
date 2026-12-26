@@ -1218,6 +1218,26 @@ def cmd_prepare(args):
         'path': output_registry_path.name,
         'sha256': _sha256_file(output_registry_path),
     }
+    extra_gloss_args = getattr(args, 'extra_glossary', None) or []
+    if extra_gloss_args:
+        merged_extra = {}
+        extra_sources = []
+        for raw_gp in extra_gloss_args:
+            gp = Path(raw_gp).resolve()
+            if not gp.is_file():
+                sys.exit(f'ARGUMENT ERROR: --extra-glossary file not found: {gp}')
+            try:
+                gdata = json.loads(gp.read_text(encoding='utf-8'))
+            except (OSError, json.JSONDecodeError, UnicodeDecodeError) as ex:
+                sys.exit(f'ARGUMENT ERROR: cannot read --extra-glossary {gp}: {ex}')
+            if not isinstance(gdata, dict):
+                sys.exit(f'ARGUMENT ERROR: --extra-glossary must be a JSON object: {gp}')
+            for k, v in gdata.items():
+                if isinstance(v, dict) and v.get('orig') and v.get('ru'):
+                    merged_extra[str(k).lower()] = v
+            extra_sources.append(str(gp))
+        _write_json_atomic(work_dir / 'extra_glossary.json', merged_extra)
+        manifest['extra_glossaries'] = extra_sources
     (work_dir / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2), encoding='utf-8')
     print(f'Prepared {mod_path.name} -> {work_dir}')
     if only_kinds is not None:
@@ -1388,6 +1408,14 @@ def _slice_one(work_dir: Path, chunk_name: str, db_path: Path):
         mod_gloss = json.loads(gpath.read_text(encoding='utf-8'))
         for ol, info in mod_gloss.items():
             if len(ol) >= 3 and re.search(r'(?<!\w)' + re.escape(ol) + r'(?!\w)', chunk_lower):
+                hits[ol] = info
+
+    # 1b. Match against optional --extra-glossary (e.g. main plugin for a DLC/patch)
+    egpath = work_dir / 'extra_glossary.json'
+    if egpath.exists():
+        extra_gloss = json.loads(egpath.read_text(encoding='utf-8'))
+        for ol, info in extra_gloss.items():
+            if ol not in hits and len(ol) >= 3 and re.search(r'(?<!\w)' + re.escape(ol) + r'(?!\w)', chunk_lower):
                 hits[ol] = info
 
     _, _, bdd_terms = _load_bdd_dicts(db_path, need=('terms',))
@@ -3935,6 +3963,7 @@ def main():
     p3.add_argument('--chunk-words', type=int, default=8000)
     p3.add_argument('--only', default=None, help='translate only selected categories: comma-separated entity,script,quest,book,dialogue')
     p3.add_argument('--force', action='store_true', help='allow re-preparing a work directory that already has translations')
+    p3.add_argument('--extra-glossary', action='append', default=None, help='path to another mod glossary.json (e.g. base plugin for a DLC); may be repeated')
 
     estimate = sub.add_parser('estimate', help='estimate plan and model volume without contacting a model')
     estimate.add_argument('mod_xml')

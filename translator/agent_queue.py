@@ -325,6 +325,19 @@ def _select_relevant_terms(tool, work_dir: Path, haystack: str, db_path: Path | 
                     terms[info['orig']] = info['ru']
                     seen_lower.add(ol)
 
+    # 1b. Extra glossary from base plugin/DLC (via prepare --extra-glossary).
+    egpath = work_dir / 'extra_glossary.json'
+    if egpath.is_file():
+        try:
+            extra_gloss = json.loads(egpath.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError, UnicodeDecodeError):
+            extra_gloss = {}
+        for ol, info in extra_gloss.items():
+            if ol not in seen_lower and len(ol) >= 3 and ol in hay_lower:
+                if re.search(r'(?<!\w)' + re.escape(ol) + r'(?!\w)', hay_lower):
+                    terms[info['orig']] = info['ru']
+                    seen_lower.add(ol)
+
     # 2. Supplement with relevant 1C BDD lore terms present in this task (read-only, never creates DB).
     if db_path is not None and db_path.is_file():
         _, _, bdd_terms = tool._load_bdd_dicts(db_path, need=('terms',), readonly=True, allow_create=False)
