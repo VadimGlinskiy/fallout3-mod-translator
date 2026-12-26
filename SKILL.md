@@ -61,3 +61,13 @@ python $TOOL index-bdd --bdd "data\BDD_Fallout3_EN-RU.xml.gz"
 # or from the original EET4 (also writes the XML.GZ)
 python $TOOL index-bdd --bdd "D:\Projects\ESP\BDD\BDD_Fallout3_EN-RU.eet" --dump-xml "data\BDD_Fallout3_EN-RU.xml.gz"
 ```
+
+## Mod Version Update (vs. Resuming Same Version)
+- **Same version resume:** existing `--work` for the same XML → run `progress --work "<work>" --json` and continue `next-task`. Never re-run `prepare`.
+- **New mod version (`Mod_v2.xml`):** keep `<work_v1>` untouched and use a **new** `<work_v2>`:
+```powershell
+python $TOOL update-preview "<Mod_v2.xml>" --previous-work "<work_v1>"
+python $TOOL update "<Mod_v2.xml>" --previous-work "<work_v1>" --work "<work_v2>"
+python $TOOL progress --work "<work_v2>" --json
+```
+  Conflicts and rejected validations are saved to `<work_v2>\update_conflicts.json` without overwriting existing translations. Re-running `update` safely resumes after interruption.
